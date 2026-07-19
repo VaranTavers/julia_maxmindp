@@ -48,8 +48,9 @@ end
 
 
 # Constructs a new solution in the form of a list of nodes visited: [1, 2, 3] 
-function generate_s(k, pM, pS)
+function generate_s(k, pM, pS, minDists)
     s = zeros(Int32, k)
+
     n, _ = size(pM)
     visited = [false for _ ∈ 1:n]
 
@@ -60,8 +61,17 @@ function generate_s(k, pM, pS)
     while i < k
         j = 0
         res = s[1]
+        #probM = [τ[i, j] ^ vars.α * η[i, j] ^ vars.β for i in 1:n, j in 1:n]
+        lookahead = sum(minDists[:, s[1:i]], dims=2) .+ 1
+        lookahead ./= maximum(lookahead)
+
+        probM = copy(pM) .* lookahead
+
+        probM ./= sum(probM, dims=2)
+        probM = cumsum(probM, dims=2)
+
         while visited[res] && j < 100
-            res = get_chosen_point(pM, s[i], rand())
+            res = get_chosen_point(probM, s[i], rand())
             j += 1
         end
         # Stuck between a rock and a hard place
@@ -107,9 +117,7 @@ function ACO_test(vars::ACOSettings, runS::RunSettings, η, τ, τ_start, adj_ma
             # Construct new solution S
             # Precomputing the probabilities results in a 2s time improvement.
             probM = τ .^ vars.α .* η_d_sq
-            #probM = [τ[i, j] ^ vars.α * η[i, j] ^ vars.β for i in 1:n, j in 1:n]
-            probM ./= sum(probM, dims=2)
-            probM = cumsum(probM, dims=2)
+
 
             probS = τ_start
             probS ./= sum(probS)
@@ -118,12 +126,12 @@ function ACO_test(vars::ACOSettings, runS::RunSettings, η, τ, τ_start, adj_ma
             S = []
             if use_folds
                 S = Folds.map(
-                    x -> generate_s(runS.k, probM, probS),
+                    x -> generate_s(runS.k, probM, probS, adj_mat),
                     1:vars.number_of_ants,
                 )
             else
                 S = collect(map(
-                    x -> generate_s(runS.k, probM, probS),
+                    x -> generate_s(runS.k, probM, probS, adj_mat),
                     1:vars.number_of_ants,
                 ))
             end
