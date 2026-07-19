@@ -27,153 +27,34 @@ begin
 	plotlyjs()
 end
 
-# ╔═╡ 928a13f4-f7c2-46dd-ba59-f44f107cef4f
+# ╔═╡ 7f8b1294-10fb-4f06-b74e-ec1aaa7ee3e7
 begin
-randomValsX = [
-0.519104472744501
-0.566659796633591
-0.600758171403548
-0.499193751504088
-0.475931437994445
-0.488864358970218
-0.688398285250715
-0.640942494899995
-0.513379308543259
-0.476607972731092
-0.480442100287995
-0.542221933292596
-0.457828412394921
-0.485144085897809
-0.43660179660594
-0.49194357107978
-0.649970521763104
-0.538159596230557
-0.639754089030634
-0.490532714684513
-0.263623847065963
-0.307607735172169
-0.487756466371994
-0.645262636138395
-0.466689349447441
-0.57305634608817
-0.540068073770283
-0.423381414455436
-0.294628300602594
-0.351290390331019
-0.456961404019177
-0.3755292658844
-0.662045668854381
-0.315087045693947
-0.46261012944289
-0.579282923669105
-0.489217190178762
-0.579600112228626
-0.611007700693727
-0.582511292905185
-0.455512999066865
-0.488401134600823
-0.601689349431745
-0.423479130488777
-0.61194627184264
-0.464075308505604
-0.528584154438036
-0.430448783043452
-0.564750916915104
-0.38687986045303
-0.624296570483373
-0.490095673861587
-0.469490925087565
-0.634862304908655
-0.297566721224701
-0.594610371466867
-0.602953150867193
-0.391866895355922
-0.281205153799361
-0.497151246933467
-
-]
-randomValsY = [
-0.795299529664706
-0.364121016604035
-0.733402651188867
-0.577501856534081
-0.407132079401001
-0.347835351067646
-0.215036355156157
-0.513150679881277
-0.199560483795409
-0.579945731789761
-0.68347314858431
-0.431109953654285
-0.26653477430726
-0.369683607554991
-0.871047107086632
-0.886104869531545
-0.916790517095716
-0.325895229021391
-0.540405557423022
-0.223518456266258
-0.203501855896336
-0.591908613446392
-0.481241525675929
-0.463076670783926
-0.474837148301947
-0.352741272383398
-0.254809153171648
-0.422613760003294
-0.370139048396554
-0.644073698314905
-0.814530345518589
-0.808431670318162
-0.698658342047179
-0.377962087841361
-0.245213078087603
-0.531462443140805
-0.541304610169342
-0.263898410539633
-0.339133409605285
-0.969360683500516
-0.419889141083972
-0.429032661422738
-0.744478115338103
-0.82864022052535
-0.753092720682595
-0.296262623582314
-0.483578073033806
-0.182804594332273
-0.357645024657131
-0.58481883077441
-0.407609152839596
-0.694470107094048
-0.687329610520445
-0.38781871123257
-0.533760493675519
-0.582324188483679
-0.42286624925463
-0.615746501840396
-0.311255960635787
-0.561279905664671
-]
-
-	gridSize = 8
 	fst((x,_),) = x
 	snd((_,y),) = y
 	
+	#=
+	gridSize = 8
+	
+	
 	points = [(i / gridSize, j / gridSize) for i in 1:gridSize for j in 1:gridSize]
+	snd.(points)
+	=#
+end
 
-	globe_points = CSV.read("../src/mmdp_graphs/Sajat/capitals.csv", DataFrame)
+# ╔═╡ cbabd58e-7b38-49d1-905e-16dd3e52aad7
+begin
+	globe_points = CSV.read("../graph_helpers/capitals.csv", DataFrame)
 
 	globe_y = globe_points[:, "lat"]
 	globe_x = globe_points[:, "lng"]
 	globe_labels = globe_points[:, "city_ascii"]
 
 
-	italy_points = CSV.read("../src/mmdp_graphs/Sajat/italyData.csv", DataFrame)
+	italy_points = CSV.read("../graph_helpers/italy.csv", DataFrame)
 	italy_y = italy_points[:, "latitude"]
 	italy_x = italy_points[:, "longitude"]
 	italy_labels = italy_points[:, "Label"]
 end
-
 
 # ╔═╡ aac48a94-c31c-4de1-95df-e133ba25905d
 @bind resFolder Select(readdir("../results"))
@@ -199,11 +80,7 @@ begin
 	xs = []
 	ys = []
 	labels = []
-	if contains(resFile, "run_result_rando")
-		xs = randomValsX
-		ys = randomValsY
-		labels = collect(1:length(randomValsX))
-	elseif contains(resFile, "run_result_capitals")
+	if contains(resFile, "run_result_capitals")
 		xs = globe_x
 		ys = globe_y
 		labels = globe_labels
@@ -212,15 +89,63 @@ begin
 		ys = italy_y
 		labels = italy_labels
 	else
-		xs = fst.(points)
-		ys = snd.(points)
+		name = replace(resFile, "run_result_" => "")
+		m_pos = findfirst(x -> x == 'm', name)
+		points = CSV.read("../graph_helpers/$(name[1:m_pos-2]).csv", DataFrame; header=true, delim=",")
+		xs = points[:, 1]
+		ys = points[:, 2]
+		labels = collect(1:length(xs))
 	end
-	markers = [i in df[:, c] ? :square : :circle for i in 1:length(xs)]
-	colors = [i in df[:, c] ? :red : :blue for i in 1:length(ys)]
+	markers = [i in df[:, column] ? :square : :circle for i in 1:length(xs)]
+	colors = [i in df[:, column] ? :red : :blue for i in 1:length(ys)]
 end
 
 # ╔═╡ f2e0d4c0-99dc-4034-ae97-0b7b57f2e3aa
-Plots.scatter(xs, ys, markershape=markers, markercolor=colors, aspect_ratio=1.5, hover=labels)
+Plots.scatter(xs, ys, markershape=markers, markercolor=colors, hover=labels)
+
+# ╔═╡ 68d18766-6caf-4486-b35c-1fbf229cc1d6
+function dists(a, bs)
+	[
+		sqrt((xs[a] - xs[b])^2 + (ys[a] - ys[b])^2)
+		for b in bs
+	]
+end
+
+# ╔═╡ 240f00e0-a9c7-47ac-a1c1-033c631c4bb7
+sum_dists = [sum(dists(a, df[:, column])) for a in df[:, column]]
+
+# ╔═╡ a956e324-34b4-445b-9c64-b4cafd8b634e
+minimum(sum_dists), df[argmin(sum_dists), column]
+
+# ╔═╡ 9ac113fe-294b-4ba7-b034-8341200ff515
+mine = [
+	159
+183
+170
+209
+131
+95
+167
+125
+119
+39
+218
+76
+143
+18
+73
+66
+185
+244
+5
+115
+]
+
+# ╔═╡ 8acde064-688c-4450-9c67-849009c43c04
+sum_dists_mine = [sum(dists(a, mine)) for a in mine]
+
+# ╔═╡ e63e621c-dde5-4007-8f03-22709d2eda78
+minimum(sum_dists_mine), mine[argmin(sum_dists_mine)]
 
 # ╔═╡ 93b1ae9e-5c42-4047-b395-d7af212e89ee
 function to_xyz((lat, lng), alt = 10)
@@ -249,6 +174,16 @@ end
 if contains(resFile, "run_result_capitals")
 	list = [to_xyz((y,x)) for (x,y) in zip(xs, ys)]
 	Plots.scatter3d(list, markershape=markers, markercolor=colors, markersize=1, mode="markers", hover=labels)
+end
+
+# ╔═╡ 151330d5-f294-4b22-9206-87514d20b278
+if contains(resFile, "run_result_capitals")
+	
+	markers_mine = [i in mine ? :square : :circle for i in 1:length(xs)]
+	colors_mine = [i in mine ? :red : :blue for i in 1:length(ys)]
+	
+	list2 = [to_xyz((y,x)) for (x,y) in zip(xs, ys)]
+	Plots.scatter3d(list2, markershape=markers_mine, markercolor=colors_mine, markersize=1, mode="markers", hover=labels)
 end
 
 # ╔═╡ a5aed9e3-edd5-4a95-b62d-576ee848be3c
@@ -1739,7 +1674,8 @@ version = "1.13.0+0"
 
 # ╔═╡ Cell order:
 # ╠═dc3bb7ca-4e0b-11f1-9e2b-653e610bc3d7
-# ╟─928a13f4-f7c2-46dd-ba59-f44f107cef4f
+# ╟─7f8b1294-10fb-4f06-b74e-ec1aaa7ee3e7
+# ╟─cbabd58e-7b38-49d1-905e-16dd3e52aad7
 # ╠═aac48a94-c31c-4de1-95df-e133ba25905d
 # ╠═f5033eb0-2b2b-4ae6-8385-0b17f5c72f4c
 # ╠═cab192ae-f722-45c4-9f5e-5a560bfd777b
@@ -1747,8 +1683,15 @@ version = "1.13.0+0"
 # ╠═7ca9216c-74f5-4e2c-9898-dec4bd1eebd2
 # ╠═b4f9b4c5-6346-4954-b422-698529d87623
 # ╠═f2e0d4c0-99dc-4034-ae97-0b7b57f2e3aa
+# ╠═68d18766-6caf-4486-b35c-1fbf229cc1d6
+# ╠═240f00e0-a9c7-47ac-a1c1-033c631c4bb7
+# ╠═a956e324-34b4-445b-9c64-b4cafd8b634e
+# ╠═9ac113fe-294b-4ba7-b034-8341200ff515
+# ╠═8acde064-688c-4450-9c67-849009c43c04
+# ╠═e63e621c-dde5-4007-8f03-22709d2eda78
 # ╠═93b1ae9e-5c42-4047-b395-d7af212e89ee
 # ╠═44e0375b-3497-4a28-a572-c7c320365ae5
+# ╠═151330d5-f294-4b22-9206-87514d20b278
 # ╠═a5aed9e3-edd5-4a95-b62d-576ee848be3c
 # ╠═e45f6b81-6505-46ea-aae6-094e45594876
 # ╠═e5f6f935-18a2-4290-9e89-3d6c0027cec8

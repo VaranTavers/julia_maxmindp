@@ -31,6 +31,7 @@ include("../mutations/sbts_sane.jl")
 include("../mutations/sbts.jl")
 include("../mutations/change_to_close.jl")
 include("../mutations/combiner.jl")
+include("../mutations/max_fitf_pair.jl")
 
 include("../inits/random_init.jl")
 include("../inits/high_sum.jl")

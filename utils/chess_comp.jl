@@ -98,6 +98,8 @@ function chess_ranking_all_single_time(dfs, get_all_pairings, tournaments_per_ro
 
     tournaments = []
 
+
+    possible_rows, _ = size(dfs[1])
     for row in 1:possible_rows
         append!(tournaments, [row for _ in 1:tournaments_per_row])
     end

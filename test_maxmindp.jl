@@ -77,6 +77,34 @@ configurations_ACO = [
     s_pheromone in aco_param_tuning_starting_pheromone
 ]
 
+configurations_memetic_GA = [
+    # conf_name,                        n_p, mut, cro, elit, crossoverAlg, mutationAlg,       meme,  log,  iter 
+    # Baselines
+    (
+        "$(crossover_name)_$(crossover_selection_name)_$(mut_op_name)_$(init_alg_name)",
+        DispersionProblems.Memetic.GeneticSettings(n_p, mut, cro, elit, crossover_alg, crossover_selection, mut_alg, init_alg),
+    ) for n_p in memetic_ga_param_tuning_n_p, mut in memetic_ga_param_tuning_mut_rate,
+    cro in memetic_ga_param_tuning_cro_rate, elit in memetic_ga_param_tuning_elit,
+    (mut_op_name, mut_alg) in memetic_ga_param_tuning_mutation,
+    (crossover_name, crossover_alg) in memetic_ga_param_tuning_crossover,
+    (crossover_selection_name, crossover_selection) in memetic_ga_param_tuning_crossover_selection,
+    (init_alg_name, init_alg) in memetic_ga_param_tuning_init
+]
+
+configurations_memetic_ACO = [
+    # conf_name,                        n_p, mut, cro, elit, crossoverAlg, mutationAlg,       meme,  log,  iter 
+    # Baselines
+    ("ACO", DispersionProblems.Memetic.ACOSettings(α, β, nr_ants, ρ, ϵ, s_pheromone)) for
+    α in memetic_aco_param_tuning_α, β in memetic_aco_param_tuning_β, nr_ants in memetic_aco_param_tuning_nr_ants,
+    ρ in memetic_aco_param_tuning_ρ, ϵ in memetic_aco_param_tuning_ϵ,
+    s_pheromone in memetic_aco_param_tuning_starting_pheromone
+]
+
+configurations_memetic = [
+    ("MEMETIC_$(aco_name)_$(ga_name)", acoS, gaS, memetic_number_of_iterations_per_alg_per_turn, memetic_number_of_turns) for
+    (aco_name, acoS) in configurations_memetic_ACO,
+    (ga_name, gaS) in configurations_memetic_GA
+]
 
 
 println("Alg_tester_cli started on $(Dates.now())")
@@ -128,7 +156,7 @@ for (fitFName, fitF, partFitF) in fitFs
 
         m_location = findfirst(x -> x == 'm', graph_file)
         dot_location = findlast(x -> x == '.', graph_file)
-        m = parse(Int64, graph_file[m_location+1:dot_location-1])
+        m = parse(Int64, graph_file[(m_location+1):(dot_location-1)])
 
         push!(graphs, (graph_file, loadgraph("./graphs/$(graph_file)", WELFormat(' ')), m))
     end
@@ -338,6 +366,56 @@ for (fitFName, fitF, partFitF) in fitFs
                     DataFrame(l, :auto),
                 )
             end
+
+            CSV.write(
+                "results/$(full_folder_name)/run_result_$(graph_name).csv",
+                DataFrame(results, :auto),
+            )
+
+            CSV.write("results/$(full_folder_name)/results_compiled.csv", create_df_from_values(values, graph_files))
+        end
+
+        global conf_num += 1
+    end
+
+    # Memetic configurations
+    for (conf_name, acoS, gaS, numberOfIterationsPerAlg, numberOfTurns) in configurations_memetic
+        # Preparing folders
+        println("$(conf_name) started on $(Dates.now())")
+
+        full_folder_name = "$(res_folder_name)/$(conf_num)_$(conf_name)"
+
+        if !isdir("logs/$(full_folder_name)")
+            mkdir("logs/$(full_folder_name)")
+        end
+        if !isdir("results/$(full_folder_name)")
+            mkdir("results/$(full_folder_name)")
+        end
+
+        open("results/$(full_folder_name)/params.txt", "w") do io
+            println(io, "acoS=", acoS)
+            println(io, "gaS=", gaS)
+            println(io, "iterPerAlg=", numberOfIterationsPerAlg)
+            println(io, "turns=", numberOfTurns)
+        end
+
+
+        values = zeros((length(graphs), numberOfRuns))
+
+        for (i, (graph_name, g, m)) in enumerate(graphs)
+            minDists = weights(g)
+            runS = DispersionProblems.Memetic.RunSettings(m, fitF, partFitF, numberOfIterationsPerAlg)
+
+            mem_results = []
+            if useFolds
+                @time mem_results = Folds.map(_ -> DispersionProblems.Memetic.memetic(acoS, gaS, runS, numberOfTurns, minDists), 1:numberOfRuns)
+            else
+                @time mem_results = [DispersionProblems.Memetic.memetic(acoS, gaS, runS, numberOfTurns, minDists) for _ in 1:numberOfRuns]
+            end
+
+            results = fst.(mem_results)
+            values[i, :] = snd.(mem_results)
+
 
             CSV.write(
                 "results/$(full_folder_name)/run_result_$(graph_name).csv",

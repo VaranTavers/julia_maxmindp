@@ -2,8 +2,7 @@ using Pkg
 
 Pkg.activate(".")
 
-using SafestRoutes
-using SafestRoutes.SingleMultiobjective.Pareto
+using DispersionProblems
 using CSV
 using DataFrames
 using Plots
@@ -139,7 +138,7 @@ comp_dfs = []
 
 for variation in variations
 
-    dfs_var = CSV.read("$(variations_folder_name)/$(result_file_name)", DataFrame)
+    dfs_var = CSV.read("$(variations_folder_name)/$(variation)/$(result_file_name)", DataFrame)
 
     push!(comp_dfs, dfs_var)
 end
@@ -208,11 +207,14 @@ if run_wilcoxon
     end
     number_of_variations = length(comp_dfs)
 
+    point_sum = zeros(number_of_variations, number_of_variations)
+    point_sum_d = zeros(number_of_variations, number_of_variations)
+    l_df, _ = size(comp_dfs[1])
 
     for graph_id in 1:l_df
         conf_mat = [
             pvalue(MannWhitneyUTest(Vector(df_i[graph_id, 2:end-4]), Vector(df_j[graph_id, 2:end-4]))) < 0.05 ?
-            (mean(df_i[graph_id, :mean]) < mean(df_j[graph_id, :mean]) ? 1 : -1) : 0 for
+            (mean(df_i[graph_id, :mean]) > mean(df_j[graph_id, :mean]) ? 1 : -1) : 0 for
             df_i in comp_dfs, df_j in comp_dfs
         ]
         conf_mat_d = [
@@ -229,8 +231,8 @@ if run_wilcoxon
         end
 
 
-        point_sum += conf_mat
-        point_sum_d += conf_mat_d
+        global point_sum += conf_mat
+        global point_sum_d += conf_mat_d
 
         if graph_id ∈ heatmaps_per_graph
             savefig(
@@ -274,7 +276,7 @@ if run_wilcoxon
                         fill=(0.3, :orange),
                         legend=false,
                         xticks=1:number_of_variations,
-                        ylabel=f_name,
+                        ylabel="MinSumDp",
                         title="$(comp_dfs[1][graph_id, 1])",
                     ),
                     "$(comparison_folder_name)/images/box_$(comp_dfs[1][graph_id, 1]).pdf",
@@ -286,7 +288,7 @@ if run_wilcoxon
                     println(io, tikz_boxplot(ys, collect(1:number_of_variations), title="$(comp_dfs[1][graph_id, 1])"))
                 end
             else
-                println("No boxplot for $(f_name)_$(comp_dfs[1][graph_id, 1]) because of NaNs")
+                println("No boxplot for $MinSumDp_$(comp_dfs[1][graph_id, 1]) because of NaNs")
             end
 
 
@@ -307,7 +309,8 @@ if run_wilcoxon
             CSV.write("$(comparison_folder_name)/images/$(comp_dfs[1][graph_id, 1]).csv", df)
         end
     end
-    point_sum
+
+
     savefig(
         heatmap(
             point_sum,
