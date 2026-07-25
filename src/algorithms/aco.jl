@@ -7,7 +7,7 @@ begin
     using SimpleWeightedGraphs
     using Folds
     using ConcurrentCollections
-
+    using ..DispersionProblems
 
 end
 
@@ -131,6 +131,8 @@ function ACO_test(vars::ACOSettings, runS::RunSettings, η, τ, τ_start, adj_ma
 
             evaluations += count(S .!== nothing)
 
+            n, _ = size(adj_mat)
+            S = [DispersionProblems.Genetic.mutationSBTSSane(n, x, adj_mat, 3, 5, runS.partFitF) for x in S]
 
             #@show length(unique(sort(sort.(S)))) / length(S)
             fitness = collect(map(x -> runS.fitF(x, adj_mat), S)) # ; fitnessCache
