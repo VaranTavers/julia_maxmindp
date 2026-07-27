@@ -34,6 +34,8 @@ include("../mutations/change_to_close.jl")
 include("../mutations/combiner.jl")
 include("../mutations/max_fitf_pair.jl")
 include("../mutations/shift_all.jl")
+include("../mutations/worst_to_random.jl")
+include("../mutations/bad_roulette_to_random.jl")
 
 include("../inits/random_init.jl")
 include("../inits/high_sum.jl")

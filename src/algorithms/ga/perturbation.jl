@@ -64,12 +64,12 @@ function maxmindp_genetic_perturbations(
     isPerturbed = true
     for i = 1:runS.numberOfIterations
         if i % turnLength == 1
-            isPerturbed = !isPerturbed
-            if isPerturbed
-                actualMinDists = perturb(runS.minDists)
-            else
-                actualMinDists = copy(runS.minDists)
-            end
+            isPerturbed = true
+            actualMinDists = perturb(runS.minDists)
+        end
+        if i % turnLength == 11
+            isPerturbed = false
+            actualMinDists = copy(runS.minDists)
         end
         # Creating p_c% new individuals with the crossover
         # operator, choosing parents based on fitness.
