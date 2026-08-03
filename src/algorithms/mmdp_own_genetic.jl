@@ -36,9 +36,11 @@ include("../mutations/max_fitf_pair.jl")
 include("../mutations/shift_all.jl")
 include("../mutations/worst_to_random.jl")
 include("../mutations/bad_roulette_to_random.jl")
+include("../mutations/worst_p_to_random.jl")
 
 include("../inits/random_init.jl")
 include("../inits/high_sum.jl")
+include("../inits/alternate_min_max.jl")
 
 
 struct GeneticSettings
@@ -67,5 +69,6 @@ include("ga/perturbation.jl")
 include("ga/perturbation_best.jl")
 include("ga/restart.jl")
 include("ga/dual.jl")
+include("ga/annealing_like.jl")
 
 end

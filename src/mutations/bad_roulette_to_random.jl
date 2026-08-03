@@ -1,7 +1,7 @@
 # Swap the worst performing from IN with the best from OUT
-function bad_roulette_to_random(n, v, min_dists, partFitF=DispersionProblems.calculateSumdpm, repeat=3, powF=2)
+function bad_roulette_to_random(n, v, min_dists, partFitF=DispersionProblems.calculateSumdpm, repeat=3)
     for _ in 1:repeat
-        sumDps = [partFitF(x, v, min_dists)^powF for x in v]
+        sumDps = [partFitF(x, v, min_dists) for x in v]
 
         sumDps = (maximum(sumDps) + 1) .- sumDps
 
