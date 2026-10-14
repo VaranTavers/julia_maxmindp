@@ -1,86 +1,63 @@
 sample(weights) = findfirst(cumsum(weights) .> rand())
 
-# IN - means the group of nodes in the solution
-# OUT - means the group of nodes NOT in the solution
+function build_potential(N, M, D, Sol)
+  P = zeros(N)
 
-# Chooses the worst from IN
-function sumdpGreedyIN(scores)
-  argmin(scores)
-end
-
-# Chooses by Roulette wheel from bottom p% IN
-function sumdpRouletteIN(scores; p=1)
-  r = Int32(ceil(length(scores) * p))
-
-  sorted = sortperm(scores)
-  chosen_scores = scores[sorted][1:r]
-  chosen_probs = sum(chosen_scores) ./ chosen_scores
-  chosen_probs = chosen_probs ./ sum(chosen_probs)
-
-  sorted[sample(chosen_probs)]
-end
-
-# Chooses randomly from bottom p% IN
-function sumdpRandomIN(scores; p=1)
-  r = Int32(ceil(length(scores) * p))
-  sorted = sortperm(scores)
-
-  sorted[rand(1:r)]
-end
-
-# OUT
-
-# Chooses the best from OUT
-function sumdpGreedyOUT(scores)
-  argmax(scores)
-end
-
-# Chooses by Roulette wheel from top p% of OUT
-function sumdpRouletteOUT(scores; p=1)
-  r = Int32(ceil(length(scores) * p))
-
-  sorted = sortperm(scores, rev=true)
-  chosen_scores = scores[sorted][1:r]
-  chosen_probs = chosen_scores ./ sum(chosen_scores)
-
-  sorted[sample(chosen_probs)]
-end
-
-# Chooses randomly from top p% of OUT
-function sumdpRandomOUT(scores; p=1)
-  r = Int32(ceil(length(scores) * p))
-  sorted = sortperm(scores, rev=true)
-
-  sorted[rand(1:r)]
-end
-
-
-# Swap the worst performing from IN with the best from OUT
-function mutationSBTS(n, v, min_dists; in_f=sumdpGreedyIN, out_f=sumdpGreedyOUT, partFitF=DispersionProblems.calculateSumdp)
-  candidates = get_candidates(n, v)
-  scores_new = collect(map(x -> partFitF(x, v, min_dists), candidates))
-  scores_old = collect(map(x -> partFitF(x, v, min_dists), v))
-
-  v[in_f(scores_old)] = candidates[out_f(scores_new)]
-
-  v
-end
-
-function customMutationAlg(n, v, minDists, numOfMoves; partFitF=DispersionProblems.calculateSumdp)
-  scores_old = collect(map(x -> partFitF(x, v, minDists), v))
-  chosen_probs = sum(scores_old) ./ scores_old
-  chosen_probs = chosen_probs ./ sum(chosen_probs)
-  for _ in 1:numOfMoves
-    good = false
-    i = 0
-    j = 0
-    while !good
-      i = rand(1:length(v)) #sample(chosen_probs)
-      j = rand(1:n)
-      good = minDists[v[i], j] > 0 && findfirst(x -> x == j, v) === nothing
+  for i in 1:N
+    for j in 1:M
+      P[i] += D[i, Sol[j]]
     end
-    v[i] = j
   end
 
-  v
+  P, minimum(P[Sol])
+end
+
+function run_sbts(Sol, NSol, P, D, N, M)
+  NM = N - M
+
+
+  Sol = Sol[sortperm(P[Sol])]
+  NSol = NSol[sortperm(P[NSol])]
+
+  best_fc = -9999999.0
+  best_list = []
+
+  # a) Evaluationg the neighborhood
+  # Check the worst 30% of nodes within the solution
+  for x in Int(floor(0.3*M)+1):-1:1
+    # Compare them against the best 30% of nodes not in the solution
+    for y in Int(floor(0.7*NM)):NM
+
+      # Calculate the MaxMinSum with swapping Sol[x] with NSol[y]
+      f_c = min(
+        minimum([P[Sol[i]] - D[Sol[i], Sol[x]] + D[Sol[i], NSol[y]] for i in 1:(x-1)], init=9999999),
+        P[NSol[y]] - D[NSol[y], Sol[x]],
+        minimum([P[Sol[i]] - D[Sol[i], Sol[x]] + D[Sol[i], NSol[y]] for i in (x+1):M], init=9999999)
+      )
+
+      if f_c > best_fc
+        best_fc = f_c
+        best_list = [(x, y)]
+      elseif f_c == best_fc && length(best_list) < 50
+        push!(best_list, (x, y))
+      end
+    end
+  end
+
+  u, v = rand(best_list)
+
+  tmp = Sol[u]
+  Sol[u] = NSol[v]
+  NSol[v] = tmp
+
+  Sol
+end
+
+function sbts_mutation(N, Sol, D, partFitF=DispersionProblems.calculateSumdp)
+  NSol = collect(setdiff(collect(1:N), Sol))
+  M = length(Sol)
+
+  P, _ = build_potential(N, M, D, Sol)
+
+  run_sbts(Sol, NSol, P, D, N, M)
 end

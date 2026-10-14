@@ -1,4 +1,4 @@
-# Swap the worst performing from IN with the best from OUT
+# Swap the worst performing from IN with a random from OUT
 function bad_roulette_to_random(n, v, min_dists, partFitF=DispersionProblems.calculateSumdpm, repeat=3)
     for _ in 1:repeat
         sumDps = [partFitF(x, v, min_dists) for x in v]

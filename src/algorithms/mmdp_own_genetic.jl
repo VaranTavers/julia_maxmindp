@@ -41,6 +41,7 @@ include("../mutations/worst_p_to_random.jl")
 include("../inits/random_init.jl")
 include("../inits/high_sum.jl")
 include("../inits/alternate_min_max.jl")
+include("../inits/betweenness_centrality.jl")
 
 
 struct GeneticSettings
@@ -70,5 +71,8 @@ include("ga/perturbation_best.jl")
 include("ga/restart.jl")
 include("ga/dual.jl")
 include("ga/annealing_like.jl")
+include("ga/three_obj.jl")
+include("ga/centrality_roulette.jl")
+include("ga/simple_heavy_logging.jl")
 
 end

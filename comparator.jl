@@ -34,6 +34,26 @@ function compare_maxs(df_1, df_2)
 end
 
 
+function effect_size(df_1, df_2, row)
+    m1 = df_1[row, :mean]
+    m2 = df_2[row, :mean]
+
+    sigma1 = df_1[row, :std]
+    sigma2 = df_2[row, :std]
+
+    if m1 - m2 < 0.00000001
+        return 0
+    end
+    if sigma1 < 0.000000001
+        sigma1 = 0
+    end
+    if sigma2 < 0.000000001
+        sigma1 = 0
+    end
+
+    (m1 - m2) / sqrt(sigma1^2 + sigma2^2)
+end
+
 
 function compare_random(df_1, df_2, row)
     _r1, c1 = size(df_1)
@@ -199,6 +219,28 @@ if run_chess_all_single
     end
 end
 
+if run_effect_size
+    if !isdir("$(comparison_folder_name)/images")
+        mkdir("$(comparison_folder_name)/images")
+    end
+    number_of_variations = length(comp_dfs)
+
+    l_df, _ = size(comp_dfs[1])
+
+    for graph_id in 1:l_df
+
+        if graph_id ∈ heatmaps_per_graph
+            conf_mat = [
+                df_i != df_j ? effect_size(df_i, df_j, graph_id) : 0 for
+                df_i in comp_dfs, df_j in comp_dfs
+            ]
+
+
+            CSV.write("$(comparison_folder_name)/images/effect_$(comp_dfs[1][graph_id, 1]).csv", DataFrame(conf_mat, :auto))
+
+        end
+    end
+end
 
 
 if run_wilcoxon
@@ -213,19 +255,19 @@ if run_wilcoxon
 
     for graph_id in 1:l_df
         conf_mat = [
-            pvalue(MannWhitneyUTest(Vector(df_i[graph_id, 2:end-4]), Vector(df_j[graph_id, 2:end-4]))) < 0.05 ?
+            pvalue(MannWhitneyUTest(Vector(df_i[graph_id, 2:(end-4)]), Vector(df_j[graph_id, 2:(end-4)]))) < 0.05 ?
             (mean(df_i[graph_id, :mean]) > mean(df_j[graph_id, :mean]) ? 1 : -1) : 0 for
             df_i in comp_dfs, df_j in comp_dfs
         ]
         conf_mat_d = [
-            pvalue(MannWhitneyUTest(Vector(df_i[graph_id, 2:end-4]), Vector(df_j[graph_id, 2:end-4]))) < 0.05 ? 1 : 0 for
+            pvalue(MannWhitneyUTest(Vector(df_i[graph_id, 2:(end-4)]), Vector(df_j[graph_id, 2:(end-4)]))) < 0.05 ? 1 : 0 for
             df_i in comp_dfs, df_j in comp_dfs
         ]
 
         df = DataFrame(x=Int[], y=Float64[])
 
         for (i, df_i) in enumerate(comp_dfs)
-            for v in df_i[graph_id, 2:end-4]
+            for v in df_i[graph_id, 2:(end-4)]
                 push!(df, (i, v))
             end
         end
@@ -283,7 +325,7 @@ if run_wilcoxon
                 )
                 vx = Vector(df[:, :x])
                 vy = Vector(df[:, :y])
-                ys = [collect(vy[vx.==i]) for i in 1:maximum(df[:, :x])]
+                ys = [collect(vy[vx .== i]) for i in 1:maximum(df[:, :x])]
                 open("$(comparison_folder_name)/images/box_$(comp_dfs[1][graph_id, 1]).tex", "w") do io
                     println(io, tikz_boxplot(ys, collect(1:number_of_variations), title="$(comp_dfs[1][graph_id, 1])"))
                 end

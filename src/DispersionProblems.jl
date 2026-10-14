@@ -81,5 +81,6 @@ include("algorithms/mmdp_greedy.jl")
 include("algorithms/random_best.jl")
 include("algorithms/aco.jl")
 include("algorithms/memetic.jl")
+include("algorithms/sbts.jl")
 
 end

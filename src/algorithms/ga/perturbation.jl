@@ -17,7 +17,6 @@ function perturb(mat)
 
     mat + newVals
 end
-=#
 
 function perturb(mat)
     maxMat = maximum(mat)
@@ -34,6 +33,25 @@ function perturb(mat)
     #    @show count(newVals .> 0)
 
     newVals
+end
+
+=#
+
+function perturb(mat)
+    maxMat = maximum(mat)
+    avgMat = mean(mat)
+
+
+    rands = rand(Float64, size(mat))
+
+    newVals = (rands .< (avgMat / 2)) .* maxMat
+
+    #@show newVals
+    #@show mat
+
+    #@show count(newVals .> 0)
+
+    mat + newVals
 end
 
 function maxmindp_genetic_perturbations(

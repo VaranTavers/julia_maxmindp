@@ -28,6 +28,8 @@ function maxmindp_genetic(
 
     fitness = collect(map(calcFitness, chromosomes))
     for i = 1:runS.numberOfIterations
+        oldC = deepcopy(chromosomes)
+
         # Creating p_c% new individuals with the crossover
         # operator, choosing parents based on fitness.
         newChromosomes = [
@@ -36,15 +38,24 @@ function maxmindp_genetic(
         ]
         newFitness = collect(map(calcFitness, newChromosomes)) #TODO: FIX this and test!!!!
 
+        @show minimum(fitness), maximum(newFitness)
+
+
         # Add them to the chromosome pool
         append!(chromosomes, newChromosomes)
         append!(fitness, newFitness)
+
+        if oldC != chromosomes[1:(end-length(newChromosomes))]
+            @show "WHAAAT"
+        end
 
         # Mutating individuals
         chromosomes = collect(map(runMutation, chromosomes))
 
         # Recalculating fitness for new individuals
         fitness = collect(map(calcFitness, chromosomes))
+
+        @show minimum(fitness[1:length(oldC)]), maximum(fitness[(length(oldC)+1):end])
 
         if runS.logging != ""
             for (chr, fit) in zip(chromosomes, fitness)
@@ -67,16 +78,16 @@ function maxmindp_genetic(
         elitChromosomes = deepcopy(chromosomes[fitnessSorted[1:elitNumber]])
         elitFitness = copy(fitness[fitnessSorted[1:elitNumber]])
 
-        #=
+
         # Choosing the rest randomly from the others
         restNumber = gaS.populationSize - elitNumber
-        restIds = [rand(fitnessSorted[elitNumber+1:end]) for _ = 1:restNumber]
+        restIds = [rand(fitnessSorted[(elitNumber+1):end]) for _ = 1:restNumber]
         restChromosomes = map(x -> copy(chromosomes[x]), restIds)
         restFitness = map(x -> fitness[x], restIds)
 
-        =#
 
-        # Choosing the rest with diversity in mind 
+
+        #= Choosing the rest with diversity in mind 
         restNumber = gaS.populationSize - elitNumber
         avgDifferentNodes = [
             mean(
@@ -88,7 +99,7 @@ function maxmindp_genetic(
         restIds = fitnessSorted[elitNumber .+ sortedAvgDiff][1:restNumber]
         restChromosomes = map(x -> copy(chromosomes[x]), restIds)
         restFitness = map(x -> fitness[x], restIds)
-
+=#
 
         chromosomes = vcat(elitChromosomes, restChromosomes)
         fitness = vcat(elitFitness, restFitness)

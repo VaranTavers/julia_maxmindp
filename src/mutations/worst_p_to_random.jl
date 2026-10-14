@@ -3,9 +3,11 @@ function worst_p_to_random(n, v, min_dists, partFitF=DispersionProblems.calculat
     for _ in 1:repeat
         sumDps = [partFitF(x, v, min_dists) for x in v]
 
+        sumDpsPercent = sumDps ./ sum(sumDps)
+
         influenceMat = [min_dists[v[toChange], v[i]] / sumDps[i] for i in eachindex(v), toChange in eachindex(v)]
 
-        avgInfluence = sum(influenceMat, dims=2) ./ length(v)
+        avgInfluence = sum(influenceMat, dims=2) ./ length(v) .* sumDpsPercent
 
         toChange = argmax(avgInfluence)
 

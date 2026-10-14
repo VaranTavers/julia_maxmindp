@@ -51,6 +51,11 @@ function create_df_from_values(results, graph_names)
 end
 
 
+configurations_SBTS = [
+    ("SBTS_$(initFName)", max_iter, initF) for max_iter in sbts_max_iter, (initFName, initF) in sbts_initF
+]
+
+
 configurations_GA = [
     # conf_name,                        n_p, mut, cro, elit, crossoverAlg, mutationAlg,       meme,  log,  iter 
     # Baselines
@@ -416,6 +421,60 @@ for (fitFName, fitF, partFitF) in fitFs
             results = fst.(mem_results)
             values[i, :] = snd.(mem_results)
 
+
+            CSV.write(
+                "results/$(full_folder_name)/run_result_$(graph_name).csv",
+                DataFrame(results, :auto),
+            )
+
+            CSV.write("results/$(full_folder_name)/results_compiled.csv", create_df_from_values(values, graph_files))
+        end
+
+        global conf_num += 1
+    end
+
+    # SBTS configurations
+    for (conf_name, max_iter, initF) in configurations_SBTS
+        # Preparing folders
+        println("$(conf_name) started on $(Dates.now())")
+
+        full_folder_name = "$(res_folder_name)/$(conf_num)_$(conf_name)"
+
+        if !isdir("logs/$(full_folder_name)")
+            mkdir("logs/$(full_folder_name)")
+        end
+        if !isdir("results/$(full_folder_name)")
+            mkdir("results/$(full_folder_name)")
+        end
+
+        open("results/$(full_folder_name)/params.txt", "w") do io
+            println(io, "max_iter=", max_iter)
+        end
+
+
+        values = zeros((length(graphs), numberOfRuns))
+
+        for (i, (graph_name, g, m)) in enumerate(graphs)
+            minDists = weights(g)
+            runS = DispersionProblems.SBTS.RunSettings(m, initF, max_iter, fitF)
+
+            sbts_results = []
+            if useFolds
+                @time sbts_results = Folds.map(_ -> DispersionProblems.SBTS.sbts(minDists, runS), 1:numberOfRuns)
+            else
+                @time sbts_results = [DispersionProblems.SBTS.sbts(minDists, runS) for _ in 1:numberOfRuns]
+            end
+
+            results = fst.(sbts_results)
+            values[i, :] = snd.(sbts_results)
+
+            #=logs = map(((_, _, z),) -> z, sbts_results)
+            for (i, l) in enumerate(logs)
+                CSV.write(
+                    "logs/$(full_folder_name)/run_logs_$(graph_name)_$(i).csv",
+                    DataFrame(l, :auto),
+                )
+            end=#
 
             CSV.write(
                 "results/$(full_folder_name)/run_result_$(graph_name).csv",
